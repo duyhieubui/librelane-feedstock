@@ -8,7 +8,7 @@ source:
   patches:
     - use-ruby-klayout.patch
 build:
-  number: 1
+  number: 2
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
@@ -46,7 +46,7 @@ requirements:
     - magic >=8.3.623
     - netgen-lvs >=1.5.316
     - verilator
-    - eqy 0.62.* *_1
+    - eqy 0.62.* *_2
 tests:
   - script:
       - librelane --version
