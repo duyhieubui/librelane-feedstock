@@ -5,8 +5,10 @@ package:
 source:
   url: https://files.pythonhosted.org/packages/41/1f/1bdec943465f9c6e25fca18e599a746118661783df8879c4159907f8d833/librelane-3.0.17.tar.gz
   sha256: e6b915b0fe09b1c22abb74437a51164d5486939f942000742e90f4440e9b0aaa
+  patches:
+    - use-ruby-klayout.patch
 build:
-  number: 0
+  number: 1
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
@@ -30,6 +32,7 @@ requirements:
     - deprecated >=1.2.10,<2
     - httpx >=0.22,<0.29
     - klayout >=0.29,<0.32
+    - klayout-ruby >=0.30.14,<0.31
     - lln-libparse 0.56.*
     - lxml >=4.9
     - psutil >=5.9
@@ -52,6 +55,7 @@ tests:
       - sta -version
       - yosys -Q -y yosys-smoke.py
       - QT_QPA_PLATFORM=offscreen klayout -v
+      - QT_QPA_PLATFORM=offscreen klayout-ruby -b -r smoke.drc
       - magic -dnull -noconsole --version
       - netgen -batch quit
       - verilator --version
@@ -63,6 +67,7 @@ tests:
     files:
       recipe:
         - yosys-smoke.py
+        - smoke.drc
 about:
   homepage: https://librelane.org/
   repository: https://github.com/librelane/librelane

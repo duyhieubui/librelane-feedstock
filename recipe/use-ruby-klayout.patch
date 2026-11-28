@@ -1,0 +1,117 @@
+--- a/librelane/scripts/klayout/xor.drc
++++ b/librelane/scripts/klayout/xor.drc
+@@ -38,7 +38,7 @@
+   end
+ 
+   args = [
+-    "klayout", "-b",
++    "klayout-ruby", "-b",
+     "-r", $0,
+     "-rd", "top_cell=#{options[:top_cell]}",
+     "-rd", "a=#{ARGV[0]}",
+--- a/librelane/steps/klayout.py
++++ b/librelane/steps/klayout.py
+@@ -42,6 +42,13 @@
+ ).register()
+ 
+ 
++def _runset_tool(path: Path) -> str:
++    # Python macros use conda-forge KLayout; the Ruby package handles DRC/LVS runsets.
++    if str(path).lower().endswith((".py", ".pym")):
++        return "klayout"
++    return "klayout-ruby"
++
++
+ class KLayoutStep(Step):
+     config_vars = [
+         Variable(
+@@ -528,7 +535,7 @@
+ 
+         self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(drc_script_path),
+                 "-b",
+                 "-zz",
+                 "-r",
+@@ -583,7 +590,7 @@
+         # Not pya script - DRC script is not part of LibreLane
+         self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(drc_script_path),
+                 "-b",
+                 "-zz",
+                 "-r",
+@@ -670,7 +677,7 @@
+         # Not pya script - DRC script is not part of OpenLane
+         self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(drc_script_path),
+                 "-b",
+                 "-zz",
+                 "-r",
+@@ -739,7 +746,7 @@
+         # Not pya script - DRC script is not part of OpenLane
+         self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(drc_script_path),
+                 "-b",
+                 "-zz",
+                 "-r",
+@@ -843,7 +850,7 @@
+             # Not pya script - LVS script is not part of LibreLane
+             subprocess_result = self.run_subprocess(
+                 [
+-                    "klayout",
++                    _runset_tool(lvs_script_path),
+                     "-b",
+                     "-zz",
+                     "-r",
+@@ -992,7 +999,7 @@
+ 
+         self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(script),
+                 "-zz",
+                 "-nc",
+                 "-n",
+@@ -1092,7 +1099,7 @@
+ 
+         self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(script),
+                 "-b",
+                 "-zz",
+                 "-r",
+@@ -1139,7 +1146,7 @@
+ 
+         self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(script),
+                 "-b",
+                 "-zz",
+                 "-r",
+@@ -1247,7 +1254,7 @@
+         # Not a pya script
+         subprocess_result = self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(script),
+                 "-b",
+                 "-zz",
+                 "-r",
+@@ -1356,7 +1363,7 @@
+         # Not a pya script
+         subprocess_result = self.run_subprocess(
+             [
+-                "klayout",
++                _runset_tool(script),
+                 "-b",
+                 "-zz",
+                 "-r",

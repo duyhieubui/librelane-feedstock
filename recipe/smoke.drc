@@ -1,0 +1,1 @@
+raise "KLayout Ruby DRC DSL unavailable" unless polygon_layer.is_empty?

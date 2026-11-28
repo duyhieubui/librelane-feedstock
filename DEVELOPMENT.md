@@ -9,7 +9,7 @@ conda activate librelane
 librelane --version
 ```
 
-The package uses conda-forge builds of KLayout, Magic, Netgen LVS, and Verilator. The Python-enabled Yosys build, OpenROAD (including `sta`), EQY, SymbiYosys, and the Bitwuzla solver come from `duyhieu/label/conda-forge`, as do the Python dependencies Ciel, yamlcore, and lln-libparse.
+The package uses conda-forge builds of KLayout, Magic, Netgen LVS, and Verilator. A separate `klayout-ruby` executable runs KLayout's Ruby-based signoff runsets. It comes from `duyhieu/label/conda-forge` alongside the Python-enabled Yosys build, OpenROAD (including `sta`), EQY, SymbiYosys, Bitwuzla, Ciel, yamlcore, and lln-libparse.
 
 Process design kits (PDKs) are installed separately. With the appropriate PDK available, run `librelane --smoke-test` to exercise the complete flow.
 
