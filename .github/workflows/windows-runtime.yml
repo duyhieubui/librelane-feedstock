@@ -2,6 +2,11 @@ name: Windows dependency smoke test
 
 on:
   workflow_dispatch:
+    inputs:
+      full_flow:
+        description: Test the published LibreLane package and run the Sky130 flow
+        type: boolean
+        default: false
   pull_request:
     paths:
       - .github/workflows/windows-runtime.yml
@@ -13,7 +18,7 @@ permissions:
 jobs:
   dependencies:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -37,3 +42,23 @@ jobs:
           klayout verilator lln-libparse
       - name: Run dependency smoke tests
         run: conda run --no-capture-output -n test python recipe/check_windows_dependencies.py
+      - name: Install and test the full LibreLane stack
+        if: inputs.full_flow
+        run: |
+          conda install -n test -y --override-channels --strict-channel-priority `
+            -c duyhieu/label/conda-forge -c conda-forge `
+            "python=${{ matrix.python }}" "librelane==3.0.17[build_number='>=3']"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          conda run --no-capture-output -n test python check_toolchain.py
+        working-directory: recipe
+      - name: Run Sky130 RTL-to-GDSII smoke test
+        if: inputs.full_flow && matrix.python == '3.15'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $revision = '8afc8346a57fe1ab7934ba5a6056ea8b43078e71'
+          $pdkStore = Join-Path $env:RUNNER_TEMP 'pdk'
+          conda run --no-capture-output -n test ciel fetch --pdk-family sky130 --pdk-root $pdkStore $revision
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $pdkVersion = Join-Path $pdkStore "ciel/sky130/versions/$revision"
+          conda run --no-capture-output -n test librelane --smoke-test --manual-pdk --pdk-root $pdkVersion -j 4
