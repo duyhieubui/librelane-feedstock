@@ -48,7 +48,7 @@ requirements:
     - magic >=8.3.623
     - netgen-lvs >=1.5.316
     - verilator
-    - eqy 0.62.*[build_number='>=2']
+    - eqy 0.62.* *_5
 tests:
   - script:
       - python check_toolchain.py
