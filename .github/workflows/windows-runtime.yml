@@ -1,0 +1,39 @@
+name: Windows dependency smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/windows-runtime.yml
+      - recipe/check_windows_dependencies.py
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: conda-incubator/setup-miniconda@fc2d68f6413eb2d87b895e92f8584b5b94a10167 # v3
+        with:
+          miniforge-version: latest
+          activate-environment: test
+          python-version: ${{ matrix.python }}
+      - name: Install published toolchain packages
+        run: >-
+          conda install -n test -y --override-channels --strict-channel-priority
+          -c duyhieu/label/conda-forge -c conda-forge
+          "python=${{ matrix.python }}" "yosys=0.62_0_g7326bb7d6"
+          "magic>=8.3.678" "netgen-lvs>=1.5.334" "klayout-ruby=0.30.14"
+          klayout verilator lln-libparse
+      - name: Run dependency smoke tests
+        run: conda run --no-capture-output -n test python recipe/check_windows_dependencies.py
