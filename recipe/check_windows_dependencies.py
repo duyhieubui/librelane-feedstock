@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 import klayout.db
@@ -33,8 +34,11 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, "smoke.v").write_text("module smoke(input wire a, output wire y); assign y = ~a; endmodule\n", encoding="ascii")
         check("yosys", "-Q", "-y", recipe / "yosys-smoke.py", cwd=tmp, expected="Found and reported 0 problems")
-        check("verilator", "--version", cwd=tmp, expected="Verilator")
-        check("verilator", "--lint-only", "smoke.v", cwd=tmp)
+        verilator = "verilator_bin.exe" if sys.platform == "win32" else "verilator"
+        waiver = Path(tmp, "lint output.vlt")
+        check(verilator, "--lint-only", "--waiver-output", waiver, "smoke.v", cwd=tmp)
+        if not waiver.is_file():
+            raise RuntimeError("Verilator did not write the requested waiver file")
         check("klayout", "-v", cwd=tmp, expected="KLayout")
         check("klayout-ruby", "-b", "-r", recipe / "smoke.drc", cwd=tmp)
         check("magic", "--version", cwd=tmp, expected="8.3.")

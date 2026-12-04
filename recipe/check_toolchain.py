@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 
 import klayout.db
 import libparse
@@ -18,7 +19,7 @@ def main():
         ("klayout-ruby", "-b", "-r", "smoke.drc"),
         ("magic", "-dnull", "-noconsole", "--version"),
         ("netgen", "-batch", "quit"),
-        ("verilator", "--version"),
+        ("verilator_bin.exe" if sys.platform == "win32" else "verilator", "--version"),
         ("eqy", "--version"),
         ("sby", "--version"),
     ):

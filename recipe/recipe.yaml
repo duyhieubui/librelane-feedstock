@@ -8,6 +8,7 @@ source:
   patches:
     - use-ruby-klayout.patch
     - portable-netgen-lvs.patch
+    - native-windows-verilator.patch
 build:
   number: 3
   noarch: python

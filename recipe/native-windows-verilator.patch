@@ -1,0 +1,30 @@
+--- a/librelane/steps/verilator.py
++++ b/librelane/steps/verilator.py
+@@ -17,6 +17,8 @@
+ # limitations under the License.
+ import os
+ import re
++import shutil
++import sys
+ from typing import List, Optional, Set, Tuple
+ 
+ from .step import Step, StepException, ViewsUpdate, MetricsUpdate
+@@ -216,9 +218,17 @@
+         if linter_vlt := self.config["LINTER_VLT"]:
+             extra_args.append(linter_vlt)
+ 
++        verilator = "verilator"
++        if sys.platform == "win32":
++            # The conda-forge Perl wrapper assumes a POSIX shell (including for
++            # escaping arguments). The compiled binary accepts the lint flags.
++            verilator = (
++                shutil.which("verilator_bin.exe", path=env.get("PATH")) or verilator
++            )
++
+         result = self.run_subprocess(
+             [
+-                "verilator",
++                verilator,
+                 "--lint-only",
+                 "--waiver-output",
+                 os.path.join(self.step_dir, "_waivers_output.vlt"),
