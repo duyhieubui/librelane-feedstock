@@ -34,22 +34,24 @@ jobs:
           activate-environment: test
           python-version: ${{ matrix.python }}
       - name: Install published toolchain packages
+        if: ${{ !inputs.full_flow }}
         run: >-
           conda install -n test -y --override-channels --strict-channel-priority
           -c duyhieu/label/conda-forge -c conda-forge
-          "python=${{ matrix.python }}" "yosys=0.62_0_g7326bb7d6"
+          "python=${{ matrix.python }}" "eqy=0.62.0=*_5"
           "magic>=8.3.678" "netgen-lvs>=1.5.334" "klayout-ruby=0.30.14"
           klayout verilator lln-libparse
+      - name: Install published LibreLane stack
+        if: inputs.full_flow
+        run: >-
+          conda install -n test -y --override-channels --strict-channel-priority
+          -c duyhieu/label/conda-forge -c conda-forge
+          "python=${{ matrix.python }}" "librelane=3.0.17=*_3"
       - name: Run dependency smoke tests
         run: conda run --no-capture-output -n test python recipe/check_windows_dependencies.py
-      - name: Install and test the full LibreLane stack
+      - name: Test the full LibreLane stack
         if: inputs.full_flow
-        run: |
-          conda install -n test -y --override-channels --strict-channel-priority `
-            -c duyhieu/label/conda-forge -c conda-forge `
-            "python=${{ matrix.python }}" "librelane==3.0.17[build_number='>=3']"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          conda run --no-capture-output -n test python check_toolchain.py
+        run: conda run --no-capture-output -n test python check_toolchain.py
         working-directory: recipe
       - name: Run Sky130 RTL-to-GDSII smoke test
         if: inputs.full_flow && matrix.python == '3.15'

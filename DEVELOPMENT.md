@@ -19,7 +19,7 @@ When changing the recipe or CI settings, regenerate the workflow with `conda smi
 
 ## Windows x86-64
 
-The [Windows dependency workflow](.github/workflows/windows-runtime.yml) checks the published tool binaries in fresh environments for Python 3.11–3.15. The full LibreLane flow still requires a native OpenROAD package and a passing EQY and SymbiYosys test.
+The [Windows dependency workflow](.github/workflows/windows-runtime.yml) checks the published tool binaries in fresh environments for Python 3.11–3.15. Once native OpenROAD packages are indexed, dispatch it with `full_flow` enabled to install the complete stack on all five Python versions and run the Sky130 flow on Python 3.15.
 
 For end-to-end validation, run LibreLane with a manually selected Sky130 PDK. Fetch a specific revision with Ciel, then pass its version directory directly so no PDK activation symlinks are needed. From the activated LibreLane environment in PowerShell:
 

@@ -43,6 +43,8 @@ def main():
         check("klayout-ruby", "-b", "-r", recipe / "smoke.drc", cwd=tmp)
         check("magic", "--version", cwd=tmp, expected="8.3.")
         check("netgen", "--version", cwd=tmp, expected="1.5.")
+        check("eqy", "--version", cwd=tmp, expected="EQY v0.62")
+        check("sby", "--version", cwd=tmp, expected="SBY v0.62")
 
 
 if __name__ == "__main__":
