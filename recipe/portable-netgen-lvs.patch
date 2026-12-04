@@ -1,0 +1,95 @@
+--- a/librelane/steps/netgen.py
++++ b/librelane/steps/netgen.py
+@@ -17,7 +17,6 @@
+ import os
+ import re
+ import json
+-import textwrap
+ from decimal import Decimal
+ from abc import abstractmethod
+ from typing import List, Dict, Tuple, Optional
+@@ -191,32 +190,22 @@
+         stats_file_json = os.path.join(reports_dir, "lvs.netgen.json")
+         mkdirp(reports_dir)
+ 
+-        with open(self.get_script_path(), "w") as f:
+-            for lib in spice_files:
+-                print(
+-                    f"puts \"Reading SPICE netlist file '{lib}'...\"",
+-                    file=f,
+-                )
+-                print(
+-                    f"readnet spice {lib} 1",
+-                    file=f,
+-                )
+         netgen_setup_script = os.path.join(get_script_dir(), "netgen", "setup.tcl")
+-        mkdirp(reports_dir)
+ 
+         spice_files_commands = []
+         for lib in spice_files:
+             spice_files_commands.append(
+-                f"puts \"Reading SPICE netlist file '{lib}'...\""
++                "puts " + TclUtils.escape(f"Reading SPICE netlist file '{lib}'...")
+             )
+-            spice_files_commands.append(f"readnet spice {lib} $circuit2")
++            spice_files_commands.append(f"readnet spice {TclUtils.escape(str(lib))} $circuit2")
+ 
++        powered_netlist = str(state_in[DesignFormat.POWERED_NETLIST])
+         macros_commands = []
+         macros_commands.append(
+-            f"puts \"Reading Verilog netlist file '{state_in[DesignFormat.POWERED_NETLIST]}'...\""
++            "puts " + TclUtils.escape(f"Reading Verilog netlist file '{powered_netlist}'...")
+         )
+         macros_commands += [
+-            f"readnet verilog {state_in[DesignFormat.POWERED_NETLIST]} $circuit2"
++            f"readnet verilog {TclUtils.escape(powered_netlist)} $circuit2"
+         ]
+ 
+         format_list = [
+@@ -230,30 +219,29 @@
+             for view, _ in self.toolbox.get_macro_views_by_priority(
+                 self.config, format_list
+             ):
+-                macros_views.append(TclUtils.escape(str(view)))
++                macros_views.append(str(view))
+ 
+             for netlist in macros_views:
+                 macros_commands.append(
+-                    f"puts \"Reading Verilog netlist file '{str(netlist)}'...\""
++                    "puts " + TclUtils.escape(f"Reading Verilog netlist file '{netlist}'...")
+                 )
+-                macros_commands.append(f"readnet verilog {str(netlist)} $circuit2")
++                macros_commands.append(f"readnet verilog {TclUtils.escape(netlist)} $circuit2")
+ 
+-        netgen_commands = (
+-            (
+-                textwrap.dedent(
+-                    f"""
+-                    set circuit1 [readnet spice {state_in[DesignFormat.SPICE]}]
+-                    set circuit2 [readnet verilog /dev/null]"""
+-                )
+-            )
+-            .lstrip()
+-            .rstrip()
+-            .split("\n")
+-        )
++        # A real empty netlist works on both platforms, including when Netgen
++        # probes the file before parsing it to allocate the second circuit.
++        empty_netlist = os.path.join(self.step_dir, "empty.v")
++        with open(empty_netlist, "w"):
++            pass
++        extracted = TclUtils.escape(str(state_in[DesignFormat.SPICE]))
++        netgen_commands = [
++            f"set circuit1 [readnet spice {extracted}]",
++            f"set circuit2 [readnet verilog {TclUtils.escape(empty_netlist)}]",
++        ]
+         netgen_commands += spice_files_commands
+         netgen_commands += macros_commands
+-        netgen_commands += f'lvs "$circuit1 {design_name}" "$circuit2 {design_name}" {netgen_setup_script} {stats_file} -blackbox -json'.split(
+-            "\n"
++        netgen_commands.append(
++            f'lvs "$circuit1 {design_name}" "$circuit2 {design_name}" '
++            f'{TclUtils.join([netgen_setup_script, stats_file])} -blackbox -json'
+         )
+         with open(self.get_script_path(), "w") as f:
+             print(

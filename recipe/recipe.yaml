@@ -7,8 +7,9 @@ source:
   sha256: e6b915b0fe09b1c22abb74437a51164d5486939f942000742e90f4440e9b0aaa
   patches:
     - use-ruby-klayout.patch
+    - portable-netgen-lvs.patch
 build:
-  number: 2
+  number: 3
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
@@ -46,26 +47,16 @@ requirements:
     - magic >=8.3.623
     - netgen-lvs >=1.5.316
     - verilator
-    - eqy 0.62.* *_2
+    - eqy 0.62.*[build_number='>=2']
 tests:
   - script:
-      - librelane --version
-      - python -c 'import libparse, klayout.db; from librelane.flows.classic import Classic'
-      - openroad -version
-      - sta -version
-      - yosys -Q -y yosys-smoke.py
-      - QT_QPA_PLATFORM=offscreen klayout -v
-      - QT_QPA_PLATFORM=offscreen klayout-ruby -b -r smoke.drc
-      - magic -dnull -noconsole --version
-      - netgen -batch quit
-      - verilator --version
-      - eqy --version
-      - sby --version
+      - python check_toolchain.py
     requirements:
       run:
         - python 3.15.*
     files:
       recipe:
+        - check_toolchain.py
         - yosys-smoke.py
         - smoke.drc
 about:
