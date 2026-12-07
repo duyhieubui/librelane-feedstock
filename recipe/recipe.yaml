@@ -11,8 +11,9 @@ source:
     - native-windows-verilator.patch
     - portable-magic-cleanup.patch
     - portable-pdk-root.patch
+    - portable-run-paths.patch
 build:
-  number: 5
+  number: 6
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
