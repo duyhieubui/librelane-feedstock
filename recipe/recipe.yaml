@@ -13,8 +13,9 @@ source:
     - portable-pdk-root.patch
     - portable-run-paths.patch
     - portable-subprocess-env.patch
+    - quote-openroad-tcl-script.patch
 build:
-  number: 8
+  number: 9
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:

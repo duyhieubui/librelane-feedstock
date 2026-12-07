@@ -1,0 +1,33 @@
+The pinned OpenSTA and headless OpenROAD CLI splice the script filename into
+a Tcl command rather than passing it as an already parsed Tcl word. Quote it
+before launch so backslashes and spaces survive this second parsing step.
+
+--- a/librelane/steps/openroad.py
++++ b/librelane/steps/openroad.py
+@@ -511,13 +511,15 @@
+ 
+     def get_command(self) -> List[str]:
+         metrics_path = os.path.join(self.step_dir, "or_metrics_out.json")
++        gui = os.getenv("_OPENROAD_GUI", "0") == "1"
++        script = self.get_script_path()
+         return [
+             self.get_openroad_path(),
+-            ("-gui" if os.getenv("_OPENROAD_GUI", "0") == "1" else "-exit"),
++            "-gui" if gui else "-exit",
+             "-no_splash",
+             "-metrics",
+             metrics_path,
+-            self.get_script_path(),
++            script if gui else TclUtils.escape(script),
+         ]
+ 
+     def layout_preview(self) -> Optional[str]:
+@@ -577,7 +579,7 @@
+     inputs = [DesignFormat.NETLIST]
+ 
+     def get_command(self) -> List[str]:
+-        return ["sta", "-no_splash", "-exit", self.get_script_path()]
++        return ["sta", "-no_splash", "-exit", TclUtils.escape(self.get_script_path())]
+ 
+     def layout_preview(self) -> Optional[str]:
+         return None
