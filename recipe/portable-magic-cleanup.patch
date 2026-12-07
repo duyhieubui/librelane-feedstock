@@ -1,0 +1,21 @@
+Use subprocess.Popen.kill() to stop Magic on both Windows and Unix.
+
+--- a/librelane/steps/magic.py
++++ b/librelane/steps/magic.py
+@@ -20,7 +20,6 @@
+ import shutil
+ import subprocess
+ from os.path import abspath
+-from signal import SIGKILL
+ from decimal import Decimal
+ from abc import abstractmethod
+ from typing import Any, Literal, List, Optional, Tuple
+@@ -721,7 +720,7 @@
+         try:
+             magic.wait()
+         except KeyboardInterrupt:
+-            magic.send_signal(SIGKILL)
++            magic.kill()
+ 
+         return {}, {}
+ 

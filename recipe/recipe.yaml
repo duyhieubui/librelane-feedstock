@@ -9,8 +9,9 @@ source:
     - use-ruby-klayout.patch
     - portable-netgen-lvs.patch
     - native-windows-verilator.patch
+    - portable-magic-cleanup.patch
 build:
-  number: 3
+  number: 4
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
