@@ -1,0 +1,166 @@
+Decode child environment entries for Windows CreateProcess.
+Close subprocess logs on failure and wait for STA workers before cleanup.
+
+diff --git a/librelane/steps/openroad.py b/librelane/steps/openroad.py
+index db0ca3c..ac4ea5a 100644
+--- a/librelane/steps/openroad.py
++++ b/librelane/steps/openroad.py
+@@ -773,42 +773,42 @@ class MultiCornerSTA(OpenSTAStep):
+         kwargs, env = self.extract_env(kwargs)
+         env = self.prepare_env(env, state_in)
+ 
+-        tpe = ThreadPoolExecutor(
+-            max_workers=self.config["STA_THREADS"] or _get_process_limit()
+-        )
+-
+         futures: Dict[str, Future[MetricsUpdate]] = {}
+         files_so_far: Dict[OpenSTAStep.CornerFileList, str] = {}
+         corners_used: Set[str] = set()
+-        for corner in self.config["STA_CORNERS"]:
+-            _, file_list = self._get_corner_files(
+-                corner, prioritize_nl=self.config["STA_MACRO_PRIORITIZE_NL"]
+-            )
+-            if previous := files_so_far.get(file_list):
+-                info(
+-                    f"Skipping corner {corner} for STA (identical to {previous} at this stage)…"
++        metrics_updates: MetricsUpdate = {}
++        # Join every corner before the caller can remove the run directory.
++        with ThreadPoolExecutor(
++            max_workers=self.config["STA_THREADS"] or _get_process_limit()
++        ) as tpe:
++            for corner in self.config["STA_CORNERS"]:
++                _, file_list = self._get_corner_files(
++                    corner, prioritize_nl=self.config["STA_MACRO_PRIORITIZE_NL"]
+                 )
+-                continue
+-            files_so_far[file_list] = corner
+-            corners_used.add(corner)
++                if previous := files_so_far.get(file_list):
++                    info(
++                        f"Skipping corner {corner} for STA (identical to {previous} at this stage)…"
++                    )
++                    continue
++                files_so_far[file_list] = corner
++                corners_used.add(corner)
+ 
+-            current_env = env.copy()
+-            file_list.set_env(current_env)
++                current_env = env.copy()
++                file_list.set_env(current_env)
+ 
+-            corner_dir = os.path.join(self.step_dir, corner)
+-            mkdirp(corner_dir)
++                corner_dir = os.path.join(self.step_dir, corner)
++                mkdirp(corner_dir)
+ 
+-            futures[corner] = tpe.submit(
+-                self.run_corner,
+-                state_in,
+-                current_env,
+-                corner,
+-                corner_dir,
+-            )
++                futures[corner] = tpe.submit(
++                    self.run_corner,
++                    state_in,
++                    current_env,
++                    corner,
++                    corner_dir,
++                )
+ 
+-        metrics_updates: MetricsUpdate = {}
+-        for corner, updates_future in futures.items():
+-            metrics_updates.update(updates_future.result())
++            for updates_future in futures.values():
++                metrics_updates.update(updates_future.result())
+ 
+         metric_updates_with_aggregates = aggregate_metrics(metrics_updates)
+ 
+diff --git a/librelane/steps/step.py b/librelane/steps/step.py
+index 4d35155..5e45f4e 100644
+--- a/librelane/steps/step.py
++++ b/librelane/steps/step.py
+@@ -1287,7 +1287,6 @@ class Step(ABC):
+         mkdirp(report_dir)
+ 
+         log_path = log_to or self.get_log_path()
+-        log_file = open(log_path, "w")
+         cmd_str = [str(arg) for arg in cmd]
+ 
+         with open(os.path.join(self.step_dir, "COMMANDS"), "a+") as f:
+@@ -1296,7 +1295,7 @@ class Step(ABC):
+ 
+         kwargs = kwargs.copy()
+         if "stdin" not in kwargs:
+-            kwargs["stdin"] = open(os.devnull, "r")
++            kwargs["stdin"] = subprocess.DEVNULL
+         if "stdout" not in kwargs:
+             kwargs["stdout"] = subprocess.PIPE
+         if "stderr" not in kwargs:
+@@ -1312,6 +1311,9 @@ class Step(ABC):
+                 raise StepException(
+                     f"Environment variable for key '{key}' is of invalid type {type(value)}: {value}"
+                 )
++        if sys.platform == "win32":
++            # CreateProcess requires Unicode environment keys and values.
++            env = {os.fsdecode(key): os.fsdecode(value) for key, value in env.items()}
+ 
+         if output_processing is None:
+             output_processing = self.output_processors
+@@ -1338,27 +1340,28 @@ class Step(ABC):
+         else:
+             verbose(msg)
+ 
+-        process = _popen_callable(
+-            cmd_str,
+-            encoding="utf8",
+-            env=env,
+-            **kwargs,
+-        )
+-
+-        process_stats_thread = ProcessStatsThread(process)
+-        process_stats_thread.start()
+-
+         line_buffer = RingBuffer(str, 10)
+-        if process_stdout := process.stdout:
+-            try:
+-                for line in process_stdout:
+-                    log_file.write(line)
+-                    line_buffer.push(line)
+-                    for processor in output_processors:
+-                        if processor.process_line(line):
+-                            break
+-            except UnicodeDecodeError as e:
+-                raise StepException(f"Subprocess emitted non-UTF-8 output: {e}")
++        with open(log_path, "w") as log_file:
++            process = _popen_callable(
++                cmd_str,
++                encoding="utf8",
++                env=env,
++                **kwargs,
++            )
++
++            process_stats_thread = ProcessStatsThread(process)
++            process_stats_thread.start()
++
++            if process_stdout := process.stdout:
++                try:
++                    for line in process_stdout:
++                        log_file.write(line)
++                        line_buffer.push(line)
++                        for processor in output_processors:
++                            if processor.process_line(line):
++                                break
++                except UnicodeDecodeError as e:
++                    raise StepException(f"Subprocess emitted non-UTF-8 output: {e}")
+         process_stats_thread.join()
+ 
+         json_stats = f"{os.path.splitext(log_path)[0]}.process_stats.json"
+@@ -1372,7 +1375,6 @@ class Step(ABC):
+ 
+         result: Dict[str, Any] = {}
+         returncode = process.wait()
+-        log_file.close()
+         result["returncode"] = returncode
+         result["log_path"] = log_path
+ 

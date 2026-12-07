@@ -12,8 +12,9 @@ source:
     - portable-magic-cleanup.patch
     - portable-pdk-root.patch
     - portable-run-paths.patch
+    - portable-subprocess-env.patch
 build:
-  number: 7
+  number: 8
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
