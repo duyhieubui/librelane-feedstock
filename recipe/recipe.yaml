@@ -13,7 +13,7 @@ source:
     - portable-pdk-root.patch
     - portable-run-paths.patch
 build:
-  number: 6
+  number: 7
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:

@@ -1,15 +1,28 @@
 --- a/librelane/steps/verilator.py
 +++ b/librelane/steps/verilator.py
-@@ -17,6 +17,8 @@
+@@ -17,6 +17,9 @@
  # limitations under the License.
  import os
  import re
 +import shutil
 +import sys
++from pathlib import PureWindowsPath
  from typing import List, Optional, Set, Tuple
  
  from .step import Step, StepException, ViewsUpdate, MetricsUpdate
-@@ -216,9 +218,17 @@
+@@ -181,6 +184,11 @@
+             )
+             blackboxes.append(bb_path)
+ 
++        if sys.platform == "win32":
++            # Backslashes are escapes inside Verilator's quoted -file patterns.
++            # Use the same spelling in the waiver and on the command line.
++            blackboxes = [PureWindowsPath(str(path)).as_posix() for path in blackboxes]
++
+         vlt_file = os.path.join(self.step_dir, "_deps.vlt")
+         with open(vlt_file, "w") as f:
+             f.write("`verilator_config\n")
+@@ -216,9 +224,17 @@
          if linter_vlt := self.config["LINTER_VLT"]:
              extra_args.append(linter_vlt)
  
