@@ -1,0 +1,22 @@
+Use forward slashes in the PDK root passed to Tcl configuration scripts.
+Tcl glob patterns interpret backslashes as escapes on Windows too.
+
+--- a/librelane/config/config.py
++++ b/librelane/config/config.py
+@@ -21,6 +21,7 @@
+ from yamlcore import CCoreLoader
+ import dataclasses
+ from glob import glob
++from pathlib import PurePath
+ from decimal import Decimal
+ from textwrap import dedent
+ from functools import lru_cache
+@@ -820,7 +821,7 @@
+                     "The pdk_root argument is required as Ciel is not installed."
+                 )
+ 
+-        return os.path.abspath(pdk_root)
++        return PurePath(os.path.abspath(pdk_root)).as_posix()
+ 
+     @staticmethod
+     @lru_cache(1, True)

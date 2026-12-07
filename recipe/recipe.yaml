@@ -10,8 +10,9 @@ source:
     - portable-netgen-lvs.patch
     - native-windows-verilator.patch
     - portable-magic-cleanup.patch
+    - portable-pdk-root.patch
 build:
-  number: 4
+  number: 5
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
