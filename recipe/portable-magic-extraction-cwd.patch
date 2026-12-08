@@ -1,0 +1,25 @@
+Save Magic's actual working directory instead of relying on a shell's
+PWD environment variable, which may be missing or stale on Windows.
+
+--- a/librelane/scripts/magic/extract_spice.tcl
++++ b/librelane/scripts/magic/extract_spice.tcl
+@@ -79,7 +79,7 @@
+ 
+ load $::env(DESIGN_NAME) -dereference
+ 
+-set backup $::env(PWD)
++set backup [pwd]
+ set extdir $::env(STEP_DIR)/extraction
+ set netlist $::env(STEP_DIR)/$::env(DESIGN_NAME).spice
+ 
+--- a/librelane/scripts/magic/spice_rcx.tcl
++++ b/librelane/scripts/magic/spice_rcx.tcl
+@@ -25,7 +25,7 @@
+ 
+ load $::env(DESIGN_NAME)
+ 
+-set backup $::env(PWD)
++set backup [pwd]
+ set extdir $::env(STEP_DIR)/extraction_full
+ set netlist $::env(STEP_DIR)/$::env(DESIGN_NAME).rcx.spice
+ 

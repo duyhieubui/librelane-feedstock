@@ -20,8 +20,9 @@ source:
     - portable-openroad-spef-path.patch
     - portable-antenna-lef-reader.patch
     - portable-klayout-python.patch
+    - portable-magic-extraction-cwd.patch
 build:
-  number: 16
+  number: 17
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:

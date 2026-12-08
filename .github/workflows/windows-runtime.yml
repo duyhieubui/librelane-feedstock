@@ -48,7 +48,7 @@ jobs:
         run: >-
           conda install -n test -y --override-channels --strict-channel-priority
           -c duyhieu/label/conda-forge -c conda-forge
-          "python=${{ matrix.python }}" "librelane=3.0.17=*_16" "openroad=*=*_202611280030"
+          "python=${{ matrix.python }}" "librelane=3.0.17=*_17" "openroad=*=*_202611280030"
           "magic=8.3.678=*_4"
       - name: Run dependency smoke tests
         run: conda run --no-capture-output -n test python recipe/check_windows_dependencies.py
@@ -91,6 +91,7 @@ jobs:
           path: |
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/**/*.log
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-streamout/*.gds
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-magic-spiceextraction/spm.spice
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/gds/
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/spice/
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/metrics.json
