@@ -19,7 +19,7 @@ When changing the recipe or CI settings, regenerate the workflow with `conda smi
 
 ## Windows x86-64
 
-The [Windows dependency workflow](.github/workflows/windows-runtime.yml) checks the published tool binaries in fresh environments for Python 3.11–3.15. Dispatch it with `full_flow` enabled to test the complete stack on all five Python versions and run the `spm` RTL-to-GDSII smoke test on Python 3.15 for `sky130A`, `gf180mcuD`, and `ihp-sg13g2`. Each PDK job checks the final GDSII and SPICE files and the DRC/LVS metrics, and uploads its outputs and logs separately.
+The [Windows dependency workflow](.github/workflows/windows-runtime.yml) checks the published tool binaries in fresh environments for Python 3.11–3.15. Dispatch it with `full_flow` enabled to test the complete stack on all five Python versions and run the `spm` RTL-to-GDSII smoke test on Python 3.15 for `sky130A`, `gf180mcuD`, and `ihp-sg13g2`. Each PDK job verifies nonempty GDSII and SPICE files, zero Magic DRC and Netgen LVS errors, and zero layout XOR differences, and uploads its outputs and logs separately. The Sky130 and IHP jobs also require zero KLayout DRC errors; LibreLane does not configure KLayout DRC for the pinned GF180 revision.
 
 For local end-to-end validation, use the PDK name, family, and revision from the workflow matrix. Fetch the revision with Ciel, then pass its version directory directly so no PDK activation symlinks are needed. For example, from an activated LibreLane environment in PowerShell:
 

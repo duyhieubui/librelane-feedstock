@@ -18,7 +18,7 @@ permissions:
 env:
   LIBRELANE_SPEC: librelane=3.0.17=*_18
   OPENROAD_SPEC: openroad=*=*_202611280030
-  MAGIC_SPEC: magic=8.3.678=*_4
+  MAGIC_SPEC: magic=8.3.678=*_5
   CONDA_REMOTE_MAX_RETRIES: '5'
 
 jobs:
@@ -73,12 +73,16 @@ jobs:
           - pdk: sky130A
             family: sky130
             revision: 8afc8346a57fe1ab7934ba5a6056ea8b43078e71
+            klayout_drc: 'true'
           - pdk: gf180mcuD
             family: gf180mcu
             revision: 54435919abffb937387ec956209f9cf5fd2dfbee
+            # This revision does not configure KLAYOUT_DRC_RUNSET in LibreLane.
+            klayout_drc: 'false'
           - pdk: ihp-sg13g2
             family: ihp-sg13g2
             revision: c4b8b4e5e7a05f375cca3815d51b3a37721fbf5c
+            klayout_drc: 'true'
     defaults:
       run:
         shell: pwsh
@@ -86,6 +90,7 @@ jobs:
       PDK_NAME: ${{ matrix.pdk }}
       PDK_FAMILY: ${{ matrix.family }}
       PDK_REVISION: ${{ matrix.revision }}
+      REQUIRE_KLAYOUT_DRC: ${{ matrix.klayout_drc }}
     steps:
       - uses: conda-incubator/setup-miniconda@fc2d68f6413eb2d87b895e92f8584b5b94a10167 # v3
         with:
@@ -116,7 +121,11 @@ jobs:
             if ($file.Length -eq 0) { throw "Empty output: $view" }
           }
           $metrics = Get-Content -Raw (Join-Path $final 'metrics.json') | ConvertFrom-Json -AsHashtable
-          foreach ($metric in @('magic__drc_error__count', 'klayout__drc_error__count', 'design__lvs_error__count')) {
+          $required = @('magic__drc_error__count', 'design__lvs_error__count', 'design__xor_difference__count')
+          if ($env:REQUIRE_KLAYOUT_DRC -eq 'true' -or $metrics.Contains('klayout__drc_error__count')) {
+            $required += 'klayout__drc_error__count'
+          }
+          foreach ($metric in $required) {
             if (!$metrics.Contains($metric) -or $metrics[$metric] -ne 0) {
               throw "Expected $metric to be present and zero"
             }
