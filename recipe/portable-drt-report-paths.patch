@@ -1,0 +1,32 @@
+Keep the DRC output path as a single Tcl word rather than expanding it
+as a list, and keep the step directories out of glob patterns.
+
+--- a/librelane/scripts/openroad/drt.tcl
++++ b/librelane/scripts/openroad/drt.tcl
+@@ -13,18 +13,17 @@
+ # limitations under the License.
+ proc drt_run {i args} {
+-    set directory "drt-run-${i}"
+-    file mkdir "$::env(STEP_DIR)/$directory"
+-    set output_drc "-output_drc $::env(STEP_DIR)/$directory/$::env(DESIGN_NAME).drc"
+-    log_cmd detailed_route {*}$args {*}$output_drc
++    set directory [file join $::env(STEP_DIR) "drt-run-${i}"]
++    file mkdir $directory
++    log_cmd detailed_route {*}$args -output_drc [file join $directory $::env(DESIGN_NAME).drc]
+     if { $::env(DRT_SAVE_SNAPSHOTS) } {
+-        foreach snapshot [glob -nocomplain $::env(STEP_DIR)/drt_iter*.odb] {
+-            file rename -force $snapshot $::env(STEP_DIR)/$directory/[file tail $snapshot]
++        foreach snapshot [glob -nocomplain -directory $::env(STEP_DIR) drt_iter*.odb] {
++            file rename -force $snapshot [file join $directory [file tail $snapshot]]
+         }
+     }
+-    foreach drc_file [glob -nocomplain $::env(STEP_DIR)/$directory/*.drc] {
+-        file copy -force $drc_file $::env(STEP_DIR)/[file tail $drc_file]
++    foreach drc_file [glob -nocomplain -directory $directory *.drc] {
++        file copy -force $drc_file [file join $::env(STEP_DIR) [file tail $drc_file]]
+     }
+-    write_db $::env(STEP_DIR)/$directory/$::env(DESIGN_NAME).odb
++    write_db [file join $directory $::env(DESIGN_NAME).odb]
+ }
+ 
+ source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
