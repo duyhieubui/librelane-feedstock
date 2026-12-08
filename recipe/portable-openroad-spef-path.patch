@@ -1,0 +1,20 @@
+The pinned write_spef Tcl wrapper passes its entire args list as a
+filename. Call the RCX binding with the literal filename and detect a
+missing or empty file at the point of writing instead of in OpenSTA.
+
+--- a/librelane/scripts/openroad/common/io.tcl
++++ b/librelane/scripts/openroad/common/io.tcl
+@@ -574,7 +574,11 @@
+ 
+     if { [info exists ::env(SAVE_SPEF)] } {
+-        puts "Writing extracted parasitics to '$::env(SAVE_SPEF)'…"
+-        write_spef $::env(SAVE_SPEF)
++        set filename $::env(SAVE_SPEF)
++        puts "Writing extracted parasitics to '$filename'…"
++        rcx::write_spef $filename "" 0 0
++        if { ![file isfile $filename] || [file size $filename] == 0 } {
++            error "OpenRCX did not write a SPEF file to '$filename'"
++        }
+     }
+ 
+     if { [info exists ::env(SAVE_GUIDE)] } {

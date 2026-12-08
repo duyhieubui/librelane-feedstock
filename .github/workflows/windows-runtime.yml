@@ -46,7 +46,7 @@ jobs:
         run: >-
           conda install -n test -y --override-channels --strict-channel-priority
           -c duyhieu/label/conda-forge -c conda-forge
-          "python=${{ matrix.python }}" "librelane=3.0.17=*_13"
+          "python=${{ matrix.python }}" "librelane=3.0.17=*_14" "openroad=*=*_202611280030"
       - name: Run dependency smoke tests
         run: conda run --no-capture-output -n test python recipe/check_windows_dependencies.py
       - name: Test the full LibreLane stack
@@ -63,4 +63,31 @@ jobs:
           conda run --no-capture-output -n test ciel fetch --pdk-family sky130 --pdk-root $pdkStore $revision
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $pdkVersion = Join-Path $pdkStore "ciel/sky130/versions/$revision"
-          conda run --no-capture-output -n test librelane --smoke-test --manual-pdk --pdk-root $pdkVersion -j 4
+          $work = Join-Path $env:RUNNER_TEMP 'sky130-validation'
+          New-Item -ItemType Directory -Path $work | Out-Null
+          Set-Location $work
+          conda run --no-capture-output -n test librelane --run-example spm --run-tag windows-sky130 --manual-pdk --pdk-root $pdkVersion -j 4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $final = Join-Path $work 'spm/runs/windows-sky130/final'
+          foreach ($view in @('gds/spm.gds', 'spice/spm.spice')) {
+            $file = Get-Item -LiteralPath (Join-Path $final $view) -ErrorAction Stop
+            if ($file.Length -eq 0) { throw "Empty output: $view" }
+          }
+          $metrics = Get-Content -Raw (Join-Path $final 'metrics.json') | ConvertFrom-Json -AsHashtable
+          foreach ($metric in @('magic__drc_error__count', 'design__lvs_error__count')) {
+            if (!$metrics.Contains($metric) -or $metrics[$metric] -ne 0) {
+              throw "Expected $metric to be present and zero"
+            }
+            Write-Host "$metric = $($metrics[$metric])"
+          }
+      - name: Preserve Sky130 outputs and logs
+        if: ${{ !cancelled() && inputs.full_flow && matrix.python == '3.15' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sky130-windows-py315
+          path: |
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/**/*.log
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/gds/
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/spice/
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/metrics.json
+          retention-days: 14

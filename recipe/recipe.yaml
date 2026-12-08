@@ -17,8 +17,9 @@ source:
     - portable-empty-tcl-env.patch
     - portable-openroad-guide-path.patch
     - portable-drt-report-paths.patch
+    - portable-openroad-spef-path.patch
 build:
-  number: 13
+  number: 14
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
