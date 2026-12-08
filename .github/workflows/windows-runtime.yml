@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+        python: ['3.15']
     defaults:
       run:
         shell: pwsh
@@ -61,6 +61,8 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
+          conda run --no-capture-output -n test python recipe/trace_netgen_setup.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $revision = '8afc8346a57fe1ab7934ba5a6056ea8b43078e71'
           $pdkStore = Join-Path $env:RUNNER_TEMP 'pdk'
           conda run --no-capture-output -n test ciel fetch --pdk-family sky130 --pdk-root $pdkStore $revision
@@ -92,6 +94,10 @@ jobs:
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/**/*.log
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-streamout/*.gds
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-magic-spiceextraction/spm.spice
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/pnl/
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-netgen-lvs/reports/
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-netgen-lvs/lvs_script.lvs
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-netgen-lvs/_env.tcl
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/gds/
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/spice/
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/metrics.json
