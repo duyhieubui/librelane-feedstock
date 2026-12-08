@@ -21,8 +21,9 @@ source:
     - portable-antenna-lef-reader.patch
     - portable-klayout-python.patch
     - portable-magic-extraction-cwd.patch
+    - portable-netgen-list-paths.patch
 build:
-  number: 17
+  number: 18
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:

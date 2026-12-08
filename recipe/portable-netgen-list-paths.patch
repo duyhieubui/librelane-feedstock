@@ -1,0 +1,59 @@
+Netgen can use an input filename as a synthetic top-level cell name.
+Sky130's setup later interpolates those names into Tcl lists, where
+backslashes become escapes. Pass Windows paths with forward slashes
+before they can enter that cell list.
+
+--- a/librelane/steps/netgen.py
++++ b/librelane/steps/netgen.py
+@@ -30,6 +30,10 @@
+ from ..state import DesignFormat, State
+ 
+ 
++def _netgen_path(path: str) -> str:
++    return str(path).replace(os.sep, "/")
++
++
+ def get_metrics(stats: Dict) -> Dict:
+     metrics: Dict = {}
+     if not stats:
+@@ -193,13 +197,14 @@
+         netgen_setup_script = os.path.join(get_script_dir(), "netgen", "setup.tcl")
+ 
+         spice_files_commands = []
+-        for lib in spice_files:
++        for path in spice_files:
++            lib = _netgen_path(path)
+             spice_files_commands.append(
+                 "puts " + TclUtils.escape(f"Reading SPICE netlist file '{lib}'...")
+             )
+-            spice_files_commands.append(f"readnet spice {TclUtils.escape(str(lib))} $circuit2")
++            spice_files_commands.append(f"readnet spice {TclUtils.escape(lib)} $circuit2")
+ 
+-        powered_netlist = str(state_in[DesignFormat.POWERED_NETLIST])
++        powered_netlist = _netgen_path(state_in[DesignFormat.POWERED_NETLIST])
+         macros_commands = []
+         macros_commands.append(
+             "puts " + TclUtils.escape(f"Reading Verilog netlist file '{powered_netlist}'...")
+@@ -219,7 +224,7 @@
+             for view, _ in self.toolbox.get_macro_views_by_priority(
+                 self.config, format_list
+             ):
+-                macros_views.append(str(view))
++                macros_views.append(_netgen_path(view))
+ 
+             for netlist in macros_views:
+                 macros_commands.append(
+@@ -232,10 +237,11 @@
+         empty_netlist = os.path.join(self.step_dir, "empty.v")
+         with open(empty_netlist, "w"):
+             pass
+-        extracted = TclUtils.escape(str(state_in[DesignFormat.SPICE]))
++        extracted = TclUtils.escape(_netgen_path(state_in[DesignFormat.SPICE]))
++        empty = TclUtils.escape(_netgen_path(empty_netlist))
+         netgen_commands = [
+             f"set circuit1 [readnet spice {extracted}]",
+-            f"set circuit2 [readnet verilog {TclUtils.escape(empty_netlist)}]",
++            f"set circuit2 [readnet verilog {empty}]",
+         ]
+         netgen_commands += spice_files_commands
+         netgen_commands += macros_commands

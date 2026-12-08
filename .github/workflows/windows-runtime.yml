@@ -48,7 +48,7 @@ jobs:
         run: >-
           conda install -n test -y --override-channels --strict-channel-priority
           -c duyhieu/label/conda-forge -c conda-forge
-          "python=${{ matrix.python }}" "librelane=3.0.17=*_17" "openroad=*=*_202611280030"
+          "python=${{ matrix.python }}" "librelane=3.0.17=*_18" "openroad=*=*_202611280030"
           "magic=8.3.678=*_4"
       - name: Run dependency smoke tests
         run: conda run --no-capture-output -n test python recipe/check_windows_dependencies.py
@@ -77,7 +77,7 @@ jobs:
             if ($file.Length -eq 0) { throw "Empty output: $view" }
           }
           $metrics = Get-Content -Raw (Join-Path $final 'metrics.json') | ConvertFrom-Json -AsHashtable
-          foreach ($metric in @('magic__drc_error__count', 'design__lvs_error__count')) {
+          foreach ($metric in @('magic__drc_error__count', 'klayout__drc_error__count', 'design__lvs_error__count')) {
             if (!$metrics.Contains($metric) -or $metrics[$metric] -ne 0) {
               throw "Expected $metric to be present and zero"
             }
@@ -92,7 +92,9 @@ jobs:
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/**/*.log
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-streamout/*.gds
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-magic-spiceextraction/spm.spice
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/*-netgen-lvs/reports/
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/gds/
+            ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/pnl/
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/spice/
             ${{ runner.temp }}/sky130-validation/spm/runs/windows-sky130/final/metrics.json
           retention-days: 14
