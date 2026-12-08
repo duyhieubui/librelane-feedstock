@@ -31,3 +31,23 @@ before launch so backslashes and spaces survive this second parsing step.
  
      def layout_preview(self) -> Optional[str]:
          return None
+--- a/librelane/steps/odb.py
++++ b/librelane/steps/odb.py
+@@ -25,7 +25,7 @@
+ from dataclasses import dataclass
+ from typing import Dict, List, Literal, Optional, Tuple
+ 
+-from ..common import Path, get_script_dir, aggregate_metrics, display_path
++from ..common import Path, TclUtils, get_script_dir, aggregate_metrics, display_path
+ from ..config import Instance, Macro, Variable
+ from ..logging import info, verbose
+ from ..state import DesignFormat, State
+@@ -981,7 +981,7 @@
+                 self.get_openroad_path(),
+                 "-no_splash",
+                 "-exit",
+-                self.get_buffer_list_script(),
++                TclUtils.escape(self.get_buffer_list_script()),
+             ],
+             env=env_copy,
+             log_to=self.get_buffer_list_file(),

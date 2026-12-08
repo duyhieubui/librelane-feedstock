@@ -18,7 +18,7 @@ source:
     - portable-openroad-guide-path.patch
     - portable-drt-report-paths.patch
 build:
-  number: 12
+  number: 13
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:

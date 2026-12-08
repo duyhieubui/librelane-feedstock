@@ -46,7 +46,7 @@ jobs:
         run: >-
           conda install -n test -y --override-channels --strict-channel-priority
           -c duyhieu/label/conda-forge -c conda-forge
-          "python=${{ matrix.python }}" "librelane=3.0.17=*_12"
+          "python=${{ matrix.python }}" "librelane=3.0.17=*_13"
       - name: Run dependency smoke tests
         run: conda run --no-capture-output -n test python recipe/check_windows_dependencies.py
       - name: Test the full LibreLane stack
