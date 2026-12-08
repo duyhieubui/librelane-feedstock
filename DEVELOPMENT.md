@@ -19,17 +19,19 @@ When changing the recipe or CI settings, regenerate the workflow with `conda smi
 
 ## Windows x86-64
 
-The [Windows dependency workflow](.github/workflows/windows-runtime.yml) checks the published tool binaries in fresh environments for Python 3.11–3.15. Once native OpenROAD packages are indexed, dispatch it with `full_flow` enabled to install the complete stack on all five Python versions and run the Sky130 flow on Python 3.15.
+The [Windows dependency workflow](.github/workflows/windows-runtime.yml) checks the published tool binaries in fresh environments for Python 3.11–3.15. Dispatch it with `full_flow` enabled to test the complete stack on all five Python versions and run the `spm` RTL-to-GDSII smoke test on Python 3.15 for `sky130A`, `gf180mcuD`, and `ihp-sg13g2`. Each PDK job checks the final GDSII and SPICE files and the DRC/LVS metrics, and uploads its outputs and logs separately.
 
-For end-to-end validation, run LibreLane with a manually selected Sky130 PDK. Fetch a specific revision with Ciel, then pass its version directory directly so no PDK activation symlinks are needed. From the activated LibreLane environment in PowerShell:
+For local end-to-end validation, use the PDK name, family, and revision from the workflow matrix. Fetch the revision with Ciel, then pass its version directory directly so no PDK activation symlinks are needed. For example, from an activated LibreLane environment in PowerShell:
 
 ```powershell
-$revision = '8afc8346a57fe1ab7934ba5a6056ea8b43078e71'
+$pdk = 'gf180mcuD'
+$family = 'gf180mcu'
+$revision = '54435919abffb937387ec956209f9cf5fd2dfbee'
 $pdkStore = Join-Path $env:USERPROFILE '.ciel'
-ciel fetch --pdk-family sky130 --pdk-root $pdkStore $revision
-$pdkVersion = Join-Path $pdkStore "ciel/sky130/versions/$revision"
+ciel fetch --pdk-family $family --pdk-root $pdkStore $revision
+$pdkVersion = Join-Path $pdkStore "ciel/$family/versions/$revision"
 $env:QT_QPA_PLATFORM = 'offscreen'
-librelane --smoke-test --manual-pdk --pdk-root $pdkVersion -j 4
+librelane --pdk $pdk --smoke-test --manual-pdk --pdk-root $pdkVersion -j 4
 ```
 
 Install openEMS in a separate environment from LibreLane: openEMS 0.37.0 uses Boost 1.90, while this OpenROAD snapshot uses Boost 1.88.
