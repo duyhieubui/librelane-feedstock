@@ -1,0 +1,35 @@
+Call OpenDB's guide writer with the filename as a single Tcl string.
+The pinned OpenROAD write_guides wrapper forwards the whole args list,
+whose string representation adds braces around paths with backslashes or
+spaces. The C++ writer then tries to open that representation verbatim.
+
+--- a/librelane/scripts/openroad/common/grt.tcl
++++ b/librelane/scripts/openroad/common/grt.tcl
+@@ -27,4 +27,4 @@
+ 
+ log_cmd global_route {*}$arg_list
+ 
+-write_guide $::env(STEP_DIR)/after_grt.guide
++lln::write_routing_guides [file join $::env(STEP_DIR) after_grt.guide]
+--- a/librelane/scripts/openroad/common/io.tcl
++++ b/librelane/scripts/openroad/common/io.tcl
+@@ -19,6 +19,10 @@
+ source $::env(SCRIPTS_DIR)/openroad/common/set_global_connections.tcl
+ 
+ namespace eval lln {
++    proc write_routing_guides {filename} {
++        [ord::get_db_block] writeGuides $filename
++    }
++
+     proc scene_name {scene} {
+         # OpenSTA >= 3.1 (commit 998806cb, 2026-06-30) bridges scenes as SWIG
+         # objects instead of strings. Older OpenSTA 3 bridges them as strings,
+@@ -575,7 +579,7 @@
+ 
+     if { [info exists ::env(SAVE_GUIDE)] } {
+         puts "Writing routing guides to '$::env(SAVE_GUIDE)'…"
+-        write_guides $::env(SAVE_GUIDE)
++        lln::write_routing_guides $::env(SAVE_GUIDE)
+     }
+ 
+     if { [info exists ::env(SAVE_SDF)] } {
