@@ -1,0 +1,77 @@
+Use the running interpreter for KLayout report processing. The native
+Windows conda environment does not provide a python3 executable alias.
+
+--- a/librelane/steps/klayout.py
++++ b/librelane/steps/klayout.py
+@@ -88,7 +88,7 @@
+         if current_pythonpath := env.get("PYTHONPATH"):
+             python_path_elements.append(current_pythonpath)
+ 
+-        env["PYTHONPATH"] = ":".join(python_path_elements)
++        env["PYTHONPATH"] = os.pathsep.join(python_path_elements)
+         return super().run_subprocess(cmd, log_to, silent, report_dir, env, **kwargs)
+ 
+     def get_cli_args(
+@@ -554,7 +554,7 @@
+ 
+         subprocess_result = self.run_pya_script(
+             [
+-                "python3",
++                sys.executable,
+                 os.path.join(
+                     get_script_dir(),
+                     "klayout",
+@@ -621,7 +621,7 @@
+ 
+         subprocess_result = self.run_pya_script(
+             [
+-                "python3",
++                sys.executable,
+                 os.path.join(
+                     get_script_dir(),
+                     "klayout",
+@@ -696,7 +696,7 @@
+ 
+         subprocess_result = self.run_pya_script(
+             [
+-                "python3",
++                sys.executable,
+                 os.path.join(
+                     get_script_dir(),
+                     "klayout",
+@@ -765,7 +765,7 @@
+ 
+         subprocess_result = self.run_pya_script(
+             [
+-                "python3",
++                sys.executable,
+                 os.path.join(
+                     get_script_dir(),
+                     "klayout",
+@@ -960,7 +960,7 @@
+ 
+         self.run_pya_script(
+             [
+-                "python3",
++                sys.executable,
+                 script,
+                 "--input",
+                 abspath(input_gds),
+@@ -1274,7 +1274,7 @@
+ 
+         subprocess_result = self.run_pya_script(
+             [
+-                "python3",
++                sys.executable,
+                 os.path.join(
+                     get_script_dir(),
+                     "klayout",
+@@ -1383,7 +1383,7 @@
+ 
+         subprocess_result = self.run_pya_script(
+             [
+-                "python3",
++                sys.executable,
+                 os.path.join(
+                     get_script_dir(),
+                     "klayout",

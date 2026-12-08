@@ -19,8 +19,9 @@ source:
     - portable-drt-report-paths.patch
     - portable-openroad-spef-path.patch
     - portable-antenna-lef-reader.patch
+    - portable-klayout-python.patch
 build:
-  number: 15
+  number: 16
   noarch: python
   script: $PYTHON -m pip install . --no-build-isolation --no-deps --no-index
   python:
