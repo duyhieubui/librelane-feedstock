@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  LIBRELANE_SPEC: librelane=3.0.17=*_18
+  LIBRELANE_SPEC: librelane=3.0.17=*_19
   OPENROAD_SPEC: openroad=*=*_202611280030
   MAGIC_SPEC: magic=8.3.678=*_5
   CONDA_REMOTE_MAX_RETRIES: '5'
@@ -102,19 +102,30 @@ jobs:
           conda install -n test -y --override-channels --strict-channel-priority
           -c duyhieu/label/conda-forge -c conda-forge
           "python=3.15" "$env:LIBRELANE_SPEC" "$env:OPENROAD_SPEC" "$env:MAGIC_SPEC"
+      - name: Run the default Sky130 smoke command from PowerShell
+        if: matrix.pdk == 'sky130A'
+        run: |
+          Remove-Item Env:PDK_ROOT, Env:VERILATOR_ROOT, Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue
+          librelane --smoke-test --pdk sky130A
       - name: Run RTL-to-GDSII smoke test
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          $pdkStore = Join-Path $env:RUNNER_TEMP 'pdk'
-          conda run --no-capture-output -n test ciel fetch --pdk-family $env:PDK_FAMILY --pdk-root $pdkStore $env:PDK_REVISION
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item Env:PDK_ROOT, Env:VERILATOR_ROOT -ErrorAction SilentlyContinue
+          $pdkStore = Join-Path $env:USERPROFILE '.ciel'
           $pdkVersion = Join-Path $pdkStore "ciel/$env:PDK_FAMILY/versions/$env:PDK_REVISION"
+          if ($env:PDK_NAME -eq 'sky130A') {
+            # A revision directory left over from a manual setup also works.
+            $env:PDK_ROOT = $pdkVersion
+          }
           $work = Join-Path $env:RUNNER_TEMP 'pdk-smoke'
           New-Item -ItemType Directory -Path $work | Out-Null
           Set-Location $work
-          conda run --no-capture-output -n test librelane --pdk $env:PDK_NAME --run-example spm --run-tag windows-smoke --manual-pdk --pdk-root $pdkVersion -j 4
+          librelane --pdk $env:PDK_NAME --run-example spm --run-tag windows-smoke -j 4
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path -LiteralPath (Join-Path $pdkVersion $env:PDK_NAME) -PathType Container)) {
+            throw "Expected Ciel to install $env:PDK_NAME in $pdkVersion"
+          }
           $final = Join-Path $work 'spm/runs/windows-smoke/final'
           foreach ($view in @('gds/spm.gds', 'spice/spm.spice')) {
             $file = Get-Item -LiteralPath (Join-Path $final $view) -ErrorAction Stop

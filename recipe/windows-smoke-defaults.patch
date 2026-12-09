@@ -1,0 +1,75 @@
+Use the Windows conda Verilator's own resource directory when the shell
+has not run its .bat activation hook. Default the headless smoke test to
+offscreen Qt. In automatic PDK mode, accept a Ciel revision directory
+copied from a previous manual configuration as well as the store root.
+
+--- a/librelane/steps/verilator.py
++++ b/librelane/steps/verilator.py
+@@ -19,7 +19,7 @@
+ import re
+ import shutil
+ import sys
+-from pathlib import PureWindowsPath
++from pathlib import Path as FilePath, PureWindowsPath
+ from typing import List, Optional, Set, Tuple
+ 
+ from .step import Step, StepException, ViewsUpdate, MetricsUpdate
+@@ -228,9 +228,14 @@
+         if sys.platform == "win32":
+             # The conda-forge Perl wrapper assumes a POSIX shell (including for
+             # escaping arguments). The compiled binary accepts the lint flags.
+-            verilator = (
+-                shutil.which("verilator_bin.exe", path=env.get("PATH")) or verilator
+-            )
++            native_verilator = shutil.which("verilator_bin.exe", path=env.get("PATH"))
++            if native_verilator:
++                verilator = native_verilator
++                if not env.get("VERILATOR_ROOT"):
++                    # Windows conda only ships a cmd.exe activation hook.
++                    root = FilePath(verilator).absolute().parent.parent
++                    if (root / "include" / "verilated_std.sv").is_file():
++                        env["VERILATOR_ROOT"] = str(root)
+ 
+         result = self.run_subprocess(
+             [
+--- a/librelane/flows/cli.py
++++ b/librelane/flows/cli.py
+@@ -19,6 +19,7 @@
+ import sys
+ import json
+ from functools import partial, wraps
++from pathlib import PureWindowsPath
+ from concurrent.futures import ThreadPoolExecutor
+ from typing import Optional, Union, Tuple
+ 
+@@ -542,6 +543,19 @@
+                         err(f"Could not resolve the PDK '{pdk}'.")
+                         exit(1)
+ 
++                    if sys.platform == "win32":
++                        # Users may have set PDK_ROOT to the version directory
++                        # used by --manual-pdk. Fetch expects the Ciel store.
++                        store = PureWindowsPath(os.path.abspath(ciel_home))
++                        if store.name.casefold() == pdk.casefold():
++                            store = store.parent
++                        if (
++                            store.parent.name.casefold() == "versions"
++                            and store.parent.parent.name.casefold() == pdk_family.casefold()
++                            and store.parent.parent.parent.name.casefold() == "ciel"
++                        ):
++                            ciel_home = str(store.parents[3])
++
+                     try:
+                         version = ciel.fetch(
+                             ciel_home,
+--- a/librelane/__main__.py
++++ b/librelane/__main__.py
+@@ -260,6 +260,8 @@
+     final_path = os.path.join(os.getcwd(), value)
+     cleanup = False
+     if smoke_test:
++        if sys.platform == "win32":
++            os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+         d = tempfile.mkdtemp("librelane")
+         final_path = os.path.join(d, "smoke_test_design")
+         cleanup = True
